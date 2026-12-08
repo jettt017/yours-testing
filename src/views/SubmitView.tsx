@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { SubmissionFormData, ValidationErrors, User } from '../types';
-import { validateStep, countWords } from '../utils/validation';
+import { validateStep } from '../utils/validation';
 import { ISubmissionRepository } from '../services/submissionRepository';
 import { LogoLoader } from '../components/LogoLoader';
 import { categoryService } from '../services/categoryService';
@@ -389,7 +389,7 @@ export const SubmitView: React.FC<SubmitViewProps> = ({
                 <label htmlFor="desc" className="field-label" style={{ marginBottom: 0 }}>
                   Concept / description *{' '}
                   <span style={{ fontWeight: 500, color: 'var(--mt)' }}>
-                    (min. 100 words)
+                    (min. 100 characters)
                   </span>
                 </label>
                 <span
@@ -397,14 +397,14 @@ export const SubmitView: React.FC<SubmitViewProps> = ({
                     fontSize: '12px',
                     fontWeight: 600,
                     color:
-                      countWords(formData.desc) >= 100
+                      formData.desc.trim().length >= 100
                         ? 'var(--cb)'
                         : errors.desc
                         ? 'var(--rd)'
                         : 'var(--mt)',
                   }}
                 >
-                  {countWords(formData.desc)} / 100 words
+                  {formData.desc.trim().length} / 100 characters
                 </span>
               </div>
               <textarea
@@ -412,7 +412,7 @@ export const SubmitView: React.FC<SubmitViewProps> = ({
                 rows={6}
                 value={formData.desc}
                 onChange={(e) => handleInputChange('desc', e.target.value)}
-                placeholder="Describe your concept, context, process, and narrative (minimum 100 words)..."
+                placeholder="Describe your concept, context, process, and narrative (minimum 100 characters)..."
                 className={errors.desc ? 'is-invalid' : ''}
               />
               <div className="field-error">{errors.desc}</div>

@@ -5,12 +5,6 @@ export const EMAIL_REGEX = /^\S+@\S+\.\S+$/;
 export const WA_REGEX = /^\+?[\d\s-]{8,16}$/;
 export const INSTAGRAM_REGEX = /^(https?:\/\/)?(www\.)?(instagram\.com|instagr\.am)\/[A-Za-z0-9._-]+\/?(\?.*)?$/i;
 
-export function countWords(text: string): number {
-  const trimmed = text.trim();
-  if (!trimmed) return 0;
-  return trimmed.split(/\s+/).length;
-}
-
 export function validateStep(step: number, data: SubmissionFormData): ValidationErrors {
   const errors: ValidationErrors = {};
 
@@ -36,9 +30,9 @@ export function validateStep(step: number, data: SubmissionFormData): Validation
     if (!data.title.trim()) {
       errors.title = 'Give your artwork a title.';
     }
-    const wordCount = countWords(data.desc);
-    if (wordCount < 100) {
-      errors.desc = `Describe the concept in at least 100 words (${wordCount}/100 words).`;
+    const charCount = data.desc.trim().length;
+    if (charCount < 100) {
+      errors.desc = `Describe the concept in at least 100 characters (${charCount}/100 characters).`;
     }
   }
 
