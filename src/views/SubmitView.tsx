@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { SubmissionFormData, ValidationErrors, User } from '../types';
-import { validateStep } from '../utils/validation';
+import { validateStep, countWords } from '../utils/validation';
 import { ISubmissionRepository } from '../services/submissionRepository';
 import { LogoLoader } from '../components/LogoLoader';
 import { categoryService } from '../services/categoryService';
@@ -24,6 +24,7 @@ export const SubmitView: React.FC<SubmitViewProps> = ({
   const [currentStep, setCurrentStep] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [isTermsOpen, setIsTermsOpen] = useState(false);
   const [formData, setFormData] = useState<SubmissionFormData>({
     name: currentUser?.name || '',
     email: currentUser?.email || '',
@@ -31,12 +32,15 @@ export const SubmitView: React.FC<SubmitViewProps> = ({
     inst: '',
     city: '',
     portfolio: '',
+    bio: '',
     title: '',
     year: new Date().getFullYear().toString(),
     medium: '',
     desc: '',
     cat: '',
     link: '',
+    collab_post: '',
+    terms_accepted: false,
   });
 
   const [categories, setCategories] = useState<string[]>(() => categoryService.getCategories());
@@ -57,6 +61,16 @@ export const SubmitView: React.FC<SubmitViewProps> = ({
       }));
     }
   }, [currentUser]);
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && isTermsOpen) {
+        setIsTermsOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isTermsOpen]);
 
   if (!currentUser) {
     return (
@@ -80,7 +94,10 @@ export const SubmitView: React.FC<SubmitViewProps> = ({
     );
   }
 
-  const handleInputChange = (field: keyof SubmissionFormData, value: string) => {
+  const handleInputChange = <K extends keyof SubmissionFormData>(
+    field: K,
+    value: SubmissionFormData[K]
+  ) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
     if (errors[field]) {
       setErrors((prev) => ({ ...prev, [field]: undefined }));
@@ -115,7 +132,11 @@ export const SubmitView: React.FC<SubmitViewProps> = ({
     // Final step submission
     setIsSubmitting(true);
     try {
-      const created = await repository.create(formData);
+      const { terms_accepted: _termsAccepted, collab_post, ...submissionPayload } = formData;
+      const created = await repository.create({
+        ...submissionPayload,
+        collab_post: collab_post === 'with',
+      });
       // Brief aesthetic pause to showcase the editorial logo loader animation
       await new Promise((resolve) => setTimeout(resolve, 1800));
       onSuccess(created.id, created.email);
@@ -271,16 +292,30 @@ export const SubmitView: React.FC<SubmitViewProps> = ({
               </div>
 
               <div>
-                <label htmlFor="portfolio" className="field-label">Portfolio link</label>
+                <label htmlFor="portfolio" className="field-label">Instagram link *</label>
                 <input
                   id="portfolio"
                   type="url"
                   value={formData.portfolio}
                   onChange={(e) => handleInputChange('portfolio', e.target.value)}
-                  placeholder="https://behance.net/..."
+                  placeholder="https://instagram.com/username"
+                  className={errors.portfolio ? 'is-invalid' : ''}
                 />
-                <div className="field-error" />
+                <div className="field-error">{errors.portfolio}</div>
               </div>
+            </div>
+
+            <div style={{ marginTop: '16px' }}>
+              <label htmlFor="bio" className="field-label">Creator biodata *</label>
+              <textarea
+                id="bio"
+                rows={5}
+                value={formData.bio}
+                onChange={(e) => handleInputChange('bio', e.target.value)}
+                placeholder="Tell us about yourself, your artistic background, practice, and creative journey..."
+                className={errors.bio ? 'is-invalid' : ''}
+              />
+              <div className="field-error">{errors.bio}</div>
             </div>
           </div>
         )}
@@ -341,13 +376,43 @@ export const SubmitView: React.FC<SubmitViewProps> = ({
             </div>
 
             <div>
-              <label htmlFor="desc" className="field-label">Concept / description *</label>
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'baseline',
+                  gap: '8px',
+                  flexWrap: 'wrap',
+                  marginBottom: '6px',
+                }}
+              >
+                <label htmlFor="desc" className="field-label" style={{ marginBottom: 0 }}>
+                  Concept / description *{' '}
+                  <span style={{ fontWeight: 500, color: 'var(--mt)' }}>
+                    (min. 100 words)
+                  </span>
+                </label>
+                <span
+                  style={{
+                    fontSize: '12px',
+                    fontWeight: 600,
+                    color:
+                      countWords(formData.desc) >= 100
+                        ? 'var(--cb)'
+                        : errors.desc
+                        ? 'var(--rd)'
+                        : 'var(--mt)',
+                  }}
+                >
+                  {countWords(formData.desc)} / 100 words
+                </span>
+              </div>
               <textarea
                 id="desc"
                 rows={6}
                 value={formData.desc}
                 onChange={(e) => handleInputChange('desc', e.target.value)}
-                placeholder="Describe your concept, context, process, and narrative (minimum 20 characters)..."
+                placeholder="Describe your concept, context, process, and narrative (minimum 100 words)..."
                 className={errors.desc ? 'is-invalid' : ''}
               />
               <div className="field-error">{errors.desc}</div>
@@ -454,6 +519,157 @@ export const SubmitView: React.FC<SubmitViewProps> = ({
               </b>
               Curators cannot open private files, and private links will be sent back for revision.
             </div>
+
+            {/* Collaborative Post Option */}
+            <div style={{ marginTop: '24px' }}>
+              <label className="field-label" style={{ marginBottom: '8px' }}>
+                yours community Instagram publication *
+              </label>
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
+                  gap: '12px',
+                }}
+              >
+                {[
+                  {
+                    value: 'with' as const,
+                    title: 'With collaborative post',
+                    desc: 'Publish on yours community Instagram with a collaborative post invite to your Instagram account.',
+                  },
+                  {
+                    value: 'without' as const,
+                    title: 'Without collaborative post',
+                    desc: 'Publish on yours community Instagram as a standard curated post (credit mentioned in caption).',
+                  },
+                ].map((opt) => {
+                  const isSelected = formData.collab_post === opt.value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() => handleInputChange('collab_post', opt.value)}
+                      aria-pressed={isSelected}
+                      style={{
+                        border: isSelected
+                          ? '1.5px solid var(--cb)'
+                          : errors.collab_post
+                          ? '1px solid var(--rd)'
+                          : '1px solid var(--ln)',
+                        background: isSelected ? 'var(--tab-active-bg)' : 'var(--card-bg)',
+                        backdropFilter: 'blur(12px)',
+                        WebkitBackdropFilter: 'blur(12px)',
+                        color: 'var(--bk)',
+                        padding: '16px',
+                        borderRadius: '14px',
+                        textAlign: 'left',
+                        cursor: 'pointer',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '6px',
+                        transition: 'border-color 0.15s ease, background-color 0.15s ease',
+                      }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                        <span
+                          style={{
+                            width: '16px',
+                            height: '16px',
+                            borderRadius: '50%',
+                            border: `2px solid ${isSelected ? 'var(--cb)' : 'var(--mt)'}`,
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            flexShrink: 0,
+                          }}
+                        >
+                          {isSelected && (
+                            <span
+                              style={{
+                                width: '8px',
+                                height: '8px',
+                                borderRadius: '50%',
+                                background: 'var(--cb)',
+                              }}
+                            />
+                          )}
+                        </span>
+                        <span style={{ fontWeight: 700, fontSize: '14px', color: isSelected ? 'var(--cb)' : 'var(--bk)' }}>
+                          {opt.title}
+                        </span>
+                      </div>
+                      <span style={{ fontSize: '12.5px', lineHeight: 1.5, color: 'var(--mt)', paddingLeft: '26px' }}>
+                        {opt.desc}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="field-error">{errors.collab_post}</div>
+            </div>
+
+            {/* Terms & Conditions Checkbox */}
+            <div style={{ marginTop: '16px' }}>
+              <label
+                htmlFor="terms_accepted"
+                style={{
+                  display: 'flex',
+                  alignItems: 'flex-start',
+                  gap: '10px',
+                  padding: '14px 16px',
+                  borderRadius: '14px',
+                  border: errors.terms_accepted
+                    ? '1px solid var(--rd)'
+                    : '1px solid var(--ln)',
+                  background: 'var(--card-bg)',
+                  cursor: 'pointer',
+                  fontSize: '13.5px',
+                  lineHeight: 1.55,
+                  color: 'var(--bk)',
+                }}
+              >
+                <input
+                  id="terms_accepted"
+                  type="checkbox"
+                  checked={formData.terms_accepted}
+                  onChange={(e) => handleInputChange('terms_accepted', e.target.checked)}
+                  style={{
+                    width: '18px',
+                    height: '18px',
+                    marginTop: '2px',
+                    accentColor: 'var(--cb)',
+                    cursor: 'pointer',
+                    flexShrink: 0,
+                  }}
+                />
+                <span>
+                  I confirm that this artwork is my original work and agree to the{' '}
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      setIsTermsOpen(true);
+                    }}
+                    style={{
+                      background: 'none',
+                      border: 'none',
+                      padding: 0,
+                      color: 'var(--cb)',
+                      fontWeight: 700,
+                      textDecoration: 'underline',
+                      cursor: 'pointer',
+                      font: 'inherit',
+                    }}
+                  >
+                    Terms &amp; Conditions
+                  </button>{' '}
+                  for curation and publication on yours community. *
+                </span>
+              </label>
+              <div className="field-error">{errors.terms_accepted}</div>
+            </div>
           </div>
         )}
 
@@ -482,13 +698,22 @@ export const SubmitView: React.FC<SubmitViewProps> = ({
                     ['WhatsApp', formData.wa],
                     ['Institution', formData.inst],
                     ['City', formData.city],
-                    ['Portfolio', formData.portfolio],
+                    ['Instagram Link', formData.portfolio],
+                    ['Creator Biodata', formData.bio],
                     ['Title', formData.title],
                     ['Year', formData.year],
                     ['Medium', formData.medium],
                     ['Description', formData.desc],
                     ['Category', formData.cat],
                     ['Drive URL', formData.link],
+                    [
+                      'Collaborative Post',
+                      formData.collab_post === 'with'
+                        ? 'With collaborative post (yours community Instagram)'
+                        : formData.collab_post === 'without'
+                        ? 'Without collaborative post'
+                        : '—',
+                    ],
                   ].map(([label, val]) => (
                     <tr key={label} style={{ borderBottom: '1px solid var(--ln)' }}>
                       <td
@@ -575,6 +800,148 @@ export const SubmitView: React.FC<SubmitViewProps> = ({
         confirmLabel="OK"
         onConfirm={() => setSubmitError(null)}
       />
+
+      {/* Terms & Conditions Modal */}
+      {isTermsOpen && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 10005,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: 'rgba(20, 22, 31, 0.5)',
+            backdropFilter: 'blur(16px)',
+            WebkitBackdropFilter: 'blur(16px)',
+            padding: '16px',
+            animation: 'modalBackdropFade 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+          }}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="terms-modal-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              setIsTermsOpen(false);
+            }
+          }}
+        >
+          <div
+            className="glass-panel"
+            style={{
+              width: 'min(560px, 100%)',
+              maxHeight: '85vh',
+              display: 'flex',
+              flexDirection: 'column',
+              padding: '28px',
+              borderRadius: '24px',
+              position: 'relative',
+              boxShadow: '0 24px 64px rgba(0, 0, 70, 0.25)',
+              animation: 'modalDialogPop 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                gap: '12px',
+                marginBottom: '16px',
+              }}
+            >
+              <h3
+                id="terms-modal-title"
+                className="font-headline"
+                style={{ margin: 0, fontSize: '24px', color: 'var(--cb)' }}
+              >
+                Terms &amp; Conditions
+              </h3>
+              <button
+                type="button"
+                className="drawer-close-btn"
+                onClick={() => setIsTermsOpen(false)}
+                aria-label="Close Terms & Conditions"
+              >
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                  <line x1="18" y1="6" x2="6" y2="18" />
+                  <line x1="6" y1="6" x2="18" y2="18" />
+                </svg>
+              </button>
+            </div>
+
+            <div
+              style={{
+                overflowY: 'auto',
+                paddingRight: '4px',
+                fontSize: '14px',
+                lineHeight: 1.65,
+                color: 'var(--bk)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '12px',
+              }}
+            >
+              <p style={{ margin: 0, color: 'var(--mt)' }}>
+                By submitting your artwork to <strong>yours community</strong>, you acknowledge and agree to the following terms:
+              </p>
+              <div>
+                <strong style={{ color: 'var(--bk)' }}>1. Originality &amp; Intellectual Property</strong>
+                <p style={{ margin: '4px 0 0', color: 'var(--mt)' }}>
+                  You confirm that the submitted artwork, concept description, and supporting materials are your original creation or that you hold full rights and permissions to submit them. Copyright remains entirely yours.
+                </p>
+              </div>
+              <div>
+                <strong style={{ color: 'var(--bk)' }}>2. Editorial Curation &amp; Publication</strong>
+                <p style={{ margin: '4px 0 0', color: 'var(--mt)' }}>
+                  Submission does not guarantee publication. Our curators review every entry and may approve, request revisions, or decline works at their editorial discretion. Once approved, you grant yours community a non-exclusive right to showcase the work on our platform and social channels with full creator attribution.
+                </p>
+              </div>
+              <div>
+                <strong style={{ color: 'var(--bk)' }}>3. Instagram Collaborative Post</strong>
+                <p style={{ margin: '4px 0 0', color: 'var(--mt)' }}>
+                  If you choose <em>With collaborative post</em>, make sure the Instagram account link you submitted is active and allows collaboration invites. Choosing <em>Without collaborative post</em> means your work will still be credited in the post caption.
+                </p>
+              </div>
+              <div>
+                <strong style={{ color: 'var(--bk)' }}>4. File Access &amp; Communication</strong>
+                <p style={{ margin: '4px 0 0', color: 'var(--mt)' }}>
+                  Your Google Drive link must remain accessible (&ldquo;Anyone with the link can view&rdquo;) throughout the curation process. Curators may contact you via the email or WhatsApp number provided if revisions or clarifications are needed.
+                </p>
+              </div>
+            </div>
+
+            <div
+              style={{
+                display: 'flex',
+                gap: '10px',
+                marginTop: '20px',
+                paddingTop: '16px',
+                borderTop: '1px solid var(--ln)',
+                flexWrap: 'wrap',
+              }}
+            >
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => {
+                  handleInputChange('terms_accepted', true);
+                  setIsTermsOpen(false);
+                }}
+              >
+                [ I AGREE &amp; CLOSE ]
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => setIsTermsOpen(false)}
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   );
 };

@@ -18,12 +18,14 @@ export interface Submission {
   inst: string;
   city: string;
   portfolio: string;
+  bio?: string;
   title: string;
   year: string;
   medium: string;
   desc: string;
   cat: Category | string;
   link: string;
+  collab_post?: boolean;
   status: SubmissionStatus;
   note: string;
   date: string;
@@ -47,21 +49,28 @@ export interface SubmissionFormData {
   inst: string;
   city: string;
   portfolio: string;
+  bio: string;
   title: string;
   year: string;
   medium: string;
   desc: string;
   cat: string;
   link: string;
+  collab_post: 'with' | 'without' | '';
+  terms_accepted: boolean;
 }
 
 export interface ValidationErrors {
   name?: string;
   email?: string;
   wa?: string;
+  portfolio?: string;
+  bio?: string;
   title?: string;
   desc?: string;
   cat?: string;
   link?: string;
+  collab_post?: string;
+  terms_accepted?: string;
   [key: string]: string | undefined;
 }

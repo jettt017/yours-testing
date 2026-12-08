@@ -47,12 +47,21 @@ export const Drawer: React.FC<DrawerProps> = ({
     ['WhatsApp', submission.wa],
     ['Institution', submission.inst || '—'],
     ['City', submission.city || '—'],
-    ['Portfolio', submission.portfolio || '—'],
+    ['Instagram Link', submission.portfolio || '—'],
+    ['Creator Biodata', submission.bio || '—'],
     ['Title', submission.title],
     ['Year', submission.year || '—'],
     ['Medium', submission.medium || '—'],
     ['Description', submission.desc],
     ['Category', submission.cat],
+    [
+      'Collaborative Post',
+      submission.collab_post === true
+        ? 'With collaborative post (yours community Instagram)'
+        : submission.collab_post === false
+        ? 'Without collaborative post'
+        : '—',
+    ],
   ];
 
   return (
@@ -157,9 +166,9 @@ export const Drawer: React.FC<DrawerProps> = ({
                         verticalAlign: 'top',
                       }}
                     >
-                      {label === 'Portfolio' && val !== '—' ? (
+                      {label === 'Instagram Link' && val !== '—' ? (
                         <a
-                          href={val}
+                          href={/^https?:\/\//i.test(val) ? val : `https://${val}`}
                           target="_blank"
                           rel="noopener noreferrer"
                           style={{ color: 'var(--cb)', wordBreak: 'break-all' }}

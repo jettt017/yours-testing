@@ -2,7 +2,7 @@
 
 > An editorial platform where creators submit their artwork (art, design, performance, music, craft, etc.) for curation.
 
-Built with **React 19**, **TypeScript**, **Vite**, and **Pure CSS Custom Properties**, ready for deployment on **Cloudflare Pages** with optional **Supabase** backend.
+Built with **React 19**, **TypeScript**, **Vite**, and **Pure CSS Custom Properties**, ready for deployment on **Vercel** with optional **Supabase** backend.
 
 ---
 
@@ -30,7 +30,7 @@ Built with **React 19**, **TypeScript**, **Vite**, and **Pure CSS Custom Propert
   - WCAG AA compliant contrast, no external UI library, no external images.
 - **Data Layer & Architecture**:
   - `ISubmissionRepository` with `LocalStorageSubmissionRepository` (fallback with seed records) and `SupabaseSubmissionRepository` (pluggable when `.env` is provided).
-  - Cloudflare Pages SPA redirect rule (`public/_redirects`).
+  - Hash-based SPA routing compatible with static hosting on Vercel.
 
 ---
 
@@ -47,7 +47,7 @@ npm run dev
 ```
 Open your browser at `http://localhost:3000`.
 
-### 3. Build for Production (Cloudflare Pages)
+### 3. Build for Production
 ```bash
 npm run build
 ```
@@ -55,18 +55,18 @@ The compiled static assets will be in `dist/`.
 
 ---
 
-## ☁️ Deployment to Cloudflare Pages
+## ▲ Deployment to Vercel
 
-1. Push this repository to GitHub or GitLab.
-2. In Cloudflare Dashboard, go to **Workers & Pages** > **Create application** > **Pages** > **Connect to Git**.
-3. Set the build configuration:
-   - **Framework preset**: `Vite`
-   - **Build command**: `npm run build`
-   - **Build output directory**: `dist`
-4. *(Optional)* Add Environment Variables in Cloudflare Pages settings:
+1. Push this repository to GitHub.
+2. In Vercel Dashboard, click **Add New... > Project** and import your GitHub repository.
+3. Keep the Vite build configuration:
+   - **Framework Preset**: `Vite`
+   - **Build Command**: `npm run build`
+   - **Output Directory**: `dist`
+4. Add Environment Variables in Vercel **Project Settings > Environment Variables**:
    - `VITE_SUPABASE_URL`
    - `VITE_SUPABASE_ANON_KEY`
-5. Click **Save and Deploy**. Cloudflare automatically honors `public/_redirects` for client-side routing.
+5. Click **Deploy**.
 
 ---
 

@@ -75,7 +75,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           >
             <span className="headline-hero-title">
               <VariableProximity
-                label="Your art."
+                label="Your story."
                 fromFontVariationSettings="'wght' 600, 'opsz' 24"
                 toFontVariationSettings="'wght' 800, 'opsz' 96"
                 containerRef={headlineRef}
@@ -93,7 +93,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               }}
             >
               <VariableProximity
-                label="Your story."
+                label="Your art."
                 fromFontVariationSettings="'wght' 600, 'opsz' 24"
                 toFontVariationSettings="'wght' 800, 'opsz' 96"
                 containerRef={headlineRef}

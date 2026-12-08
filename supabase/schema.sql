@@ -149,17 +149,22 @@ CREATE TABLE IF NOT EXISTS public.submissions (
   inst TEXT DEFAULT '',
   city TEXT DEFAULT '',
   portfolio TEXT DEFAULT '',
+  bio TEXT DEFAULT '',
   title TEXT NOT NULL,
   year TEXT DEFAULT '',
   medium TEXT DEFAULT '',
   "desc" TEXT NOT NULL,
   cat TEXT NOT NULL,
   link TEXT NOT NULL,
+  collab_post BOOLEAN DEFAULT NULL,
   status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'review', 'approved', 'revision', 'rejected')),
   note TEXT DEFAULT '',
   date DATE NOT NULL DEFAULT CURRENT_DATE,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
+
+ALTER TABLE public.submissions ADD COLUMN IF NOT EXISTS bio TEXT DEFAULT '';
+ALTER TABLE public.submissions ADD COLUMN IF NOT EXISTS collab_post BOOLEAN DEFAULT NULL;
 
 CREATE INDEX IF NOT EXISTS idx_submissions_id_email ON public.submissions (LOWER(id), LOWER(email));
 CREATE INDEX IF NOT EXISTS idx_submissions_user_id ON public.submissions (user_id);
